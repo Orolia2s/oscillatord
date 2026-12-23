@@ -93,8 +93,8 @@
         /* atomic is just C++ for stdatomic.h */
         #include <atomic>
     #endif
-#elif defined(HAVE_STDATOMIC_H)
-    /* we are C and atomics are in C98 and newer */
+#elif defined(HAVE_STDATOMIC_H) || (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_ATOMICS__))
+    /* C11 atomics */
     #include <stdatomic.h>
 #elif defined(HAVE_OSATOMIC_H)
     /* do it the OS X way */
@@ -112,14 +112,15 @@ static inline void memory_barrier(void)
     /* C++11 and later has atomics, earlier do not */
     std::atomic_thread_fence(std::memory_order_seq_cst);
   #endif
-#elif defined HAVE_STDATOMIC_H
-    /* we are C and atomics are in C98 and newer */
+#elif defined(HAVE_STDATOMIC_H) || (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_ATOMICS__))
     atomic_thread_fence(memory_order_seq_cst);
 #elif defined(HAVE_OSATOMIC_H)
     /* do it the OS X way */
     OSMemoryBarrier();
+#elif defined(__GNUC__) && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 7))
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
 #elif defined(__GNUC__)
-    __asm__ __volatile__ ("" : : : "memory");
+    __sync_synchronize();
 #endif
 }
 
